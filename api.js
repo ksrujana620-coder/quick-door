@@ -42,25 +42,6 @@ function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-async function sendSms(phone, message) {
-  const sid   = process.env.TWILIO_ACCOUNT_SID;
-  const token = process.env.TWILIO_AUTH_TOKEN;
-  const from  = process.env.TWILIO_PHONE_NUMBER;
-
-  if (!sid || sid.startsWith('AC_') || sid === 'ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX') {
-    console.log(`[SMS SKIPPED - no Twilio] To: ${phone} | Msg: ${message}`);
-    return { status: 'skipped' };
-  }
-  try {
-    const twilio = require('twilio')(sid, token);
-    await twilio.messages.create({ body: message, from, to: `+91${phone}` });
-    return { status: 'sent' };
-  } catch (err) {
-    console.error('Twilio error:', err.message);
-    return { status: 'failed', error: err.message };
-  }
-}
-
 // ── Express app ────────────────────────────────────────────────────────────
 const app = express();
 app.use(cors());
@@ -95,14 +76,14 @@ app.post('/users/signup', async (req, res) => {
 
     const ref = await addDoc(collection(db, 'users'), userData);
 
-    // Try SMS
-    const smsResult = await sendSms(phone, `Your Quick door OTP is: ${otp}`);
-    const smsStatus = smsResult.status === 'sent' ? 'sent' : 'failed_fallback_to_console';
+    // OTP logged to console as fallback
+    console.log(`[OTP] Sent to: ${phone} | Msg: Your Quick door OTP is: ${otp}`);
 
     res.status(201).json({
-      message: 'User created. OTP sent.',
-      smsStatus,
-      debugOtp: process.env.NODE_ENV !== 'production' ? otp : undefined
+      message: 'Signup initiated. Please check your console for the OTP.',
+      phone,
+      debugOtp: otp,
+      smsStatus: 'skipped'
     });
   } catch (err) {
     console.error('Signup error:', err);

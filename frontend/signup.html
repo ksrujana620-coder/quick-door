@@ -164,12 +164,8 @@
           document.getElementById('signupForm').style.display = 'none';
           document.getElementById('otpSection').style.display = 'block';
           
-          let alertMsg = 'OTP has been generated!';
-          if (data.smsStatus === 'failed_fallback_to_console') {
-            alertMsg += `\n\n(Note: Free SMS quota exceeded or network unavailable. Please check the VS Code terminal/console for the OTP or enter: ${data.debugOtp})`;
-          } else {
-            alertMsg += '\n\nIt was sent to ' + phone + ' in real-time!';
-          }
+          let alertMsg = 'Signup initiated successfully.';
+          alertMsg += `\n\nPlease check the terminal/console for the OTP or enter: ${data.debugOtp}`;
           alert(alertMsg);
         } else {
           alert(data.error || 'Signup failed');

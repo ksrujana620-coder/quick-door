@@ -2,79 +2,6 @@ const express = require('express');
 const router = express.Router();
 const { db } = require('../firebase');
 const { collection, addDoc, getDocs, getDoc, doc, updateDoc, setDoc, query, where } = require('firebase/firestore');
-const https = require('https');
-const twilio = require('twilio');
-
-// Helper function to send SMS via Twilio (if configured) or Textbelt (fallback)
-async function sendRealtimeSMS(phone, message) {
-  let formattedPhone = phone;
-  if (!phone.startsWith('+')) {
-    if (phone.length === 10) {
-      formattedPhone = '+91' + phone;
-    } else {
-      formattedPhone = '+' + phone;
-    }
-  }
-
-  // 1. Try sending via Twilio if environment variables are set
-  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER) {
-    try {
-      console.log(`[SMS] Attempting to send message via Twilio to ${formattedPhone}...`);
-      const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
-      const response = await client.messages.create({
-        body: message,
-        from: process.env.TWILIO_PHONE_NUMBER,
-        to: formattedPhone
-      });
-      console.log(`[SMS] Twilio message sent successfully. SID: ${response.sid}`);
-      return { success: true, sid: response.sid };
-    } catch (err) {
-      console.error('[SMS] Twilio failed:', err.message);
-      // Fallback to textbelt if twilio config is present but fails
-    }
-  }
-
-  // 2. Fallback to Textbelt API
-  return new Promise((resolve) => {
-    console.log(`[SMS] Attempting fallback to Textbelt for ${formattedPhone}...`);
-    const data = JSON.stringify({
-      phone: formattedPhone,
-      message: message,
-      key: 'textbelt' // Free tier API key
-    });
-
-    const options = {
-      hostname: 'textbelt.com',
-      port: 443,
-      path: '/text',
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': data.length
-      }
-    };
-
-    const req = https.request(options, (res) => {
-      let body = '';
-      res.on('data', (chunk) => body += chunk);
-      res.on('end', () => {
-        try {
-          const json = JSON.parse(body);
-          resolve(json);
-        } catch (e) {
-          resolve({ success: false, error: 'Failed to parse response' });
-        }
-      });
-    });
-
-    req.on('error', (error) => {
-      resolve({ success: false, error: error.message });
-    });
-
-    req.write(data);
-    req.end();
-  });
-}
 
 // User Signup Endpoint
 router.post('/signup', async (req, res) => {
@@ -112,21 +39,17 @@ router.post('/signup', async (req, res) => {
 
     const smsMessage = `Your Quick door verification OTP is ${otp}`;
     
-    // Attempt to send real-time SMS
-    const smsResult = await sendRealtimeSMS(phone, smsMessage);
-    
     // Output OTP to terminal console prominently for debugging/fallback
     console.log('\n==========================================');
-    console.log(`[REAL-TIME SMS] Sent to: ${phone}`);
-    console.log(`[REAL-TIME SMS] Message: "${smsMessage}"`);
-    console.log(`[REAL-TIME SMS] API Response:`, smsResult);
+    console.log(`[OTP] Sent to: ${phone}`);
+    console.log(`[OTP] Message: "${smsMessage}"`);
     console.log('==========================================\n');
 
     res.status(201).json({
-      message: 'Signup initiated. OTP sent to your phone.',
+      message: 'Signup initiated. Please check your console for the OTP.',
       phone: user.phone,
       debugOtp: otp, // Including debugOtp in the payload so the UI can fallback or display it
-      smsStatus: smsResult.success ? 'sent' : 'failed_fallback_to_console'
+      smsStatus: 'skipped'
     });
 
   } catch (error) {

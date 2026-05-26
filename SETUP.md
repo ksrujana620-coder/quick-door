@@ -48,11 +48,9 @@ your-project/
 ### 1. Set Environment Variables on Netlify
 Go to: **Netlify Dashboard → Site → Environment Variables**
 
-Add these (required for SMS, optional but recommended):
+Add these (required for n8n):
 ```
-TWILIO_ACCOUNT_SID     = your_actual_sid
-TWILIO_AUTH_TOKEN      = your_actual_token
-TWILIO_PHONE_NUMBER    = +1234567890
+N8N_WEBHOOK_URL         = your_n8n_webhook_url
 ```
 
 Firebase is already hardcoded in `functions/api.js` from your `firebase.js`.  
@@ -70,7 +68,7 @@ FIREBASE_APP_ID             = 1:453085397164:web:76c3e89cfdfeb4edbb1f09
 
 ### 3. Check Function Logs
 Netlify Dashboard → Functions → api → Logs  
-OTPs will appear here if Twilio isn't configured.
+OTPs will appear here since SMS notifications are disabled.
 
 ---
 

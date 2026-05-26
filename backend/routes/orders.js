@@ -2,28 +2,6 @@ const express = require('express');
 const router = express.Router();
 const { db } = require('../firebase');
 const { collection, addDoc, getDocs, getDoc, doc, updateDoc, query, where } = require('firebase/firestore');
-const twilio = require('twilio');
-
-const accountSid = process.env.TWILIO_ACCOUNT_SID;
-const authToken = process.env.TWILIO_AUTH_TOKEN;
-const twilioPhone = process.env.TWILIO_PHONE_NUMBER;
-
-// Lazy-init: only create client when credentials are real (not placeholders)
-let twilioClient = null;
-function getTwilioClient() {
-  if (!twilioClient) {
-    const isRealSid = accountSid && accountSid.startsWith('AC') && accountSid.length > 10;
-    const isRealToken = authToken && authToken !== 'your_auth_token_here' && authToken.length > 10;
-    if (isRealSid && isRealToken) {
-      try {
-        twilioClient = twilio(accountSid, authToken);
-      } catch (e) {
-        console.error('Twilio init failed:', e.message);
-      }
-    }
-  }
-  return twilioClient;
-}
 
 // Helper function to send events to the n8n webhook
 async function sendN8NWebhook(eventType, eventData) {
@@ -104,34 +82,6 @@ router.post('/', async (req, res) => {
       paymentMethod: 'COD',
       createdAt: new Date().toISOString()
     });
-
-    // Fetch shop phone number for SMS notification
-    if (shopId) {
-      const shopDoc = await getDoc(doc(db, 'shops', shopId));
-      if (shopDoc.exists()) {
-        shopPhone = shopDoc.data().phone || '';
-      }
-    }
-
-    // Send SMS to shop owner if phone is available and Twilio is configured
-    if (shopPhone) {
-      const client = getTwilioClient();
-      if (client) {
-        const messageBody = `Quick door: New order received!\nOrder ID: ${docRef.id}\nProduct ID: ${productId}\nQty: ${quantity}\nOTP: ${otp}\nCustomer ID: ${customerId || 'guest'}`;
-        try {
-          await client.messages.create({
-            body: messageBody,
-            from: twilioPhone,
-            to: shopPhone
-          });
-          console.log('SMS sent to shop owner', shopPhone);
-        } catch (smsErr) {
-          console.error('Failed to send SMS:', smsErr.message);
-        }
-      } else {
-        console.log('[SMS] Twilio not configured. Skipping SMS notification.');
-      }
-    }
 
     // Trigger order confirmation event on n8n webhook (non-blocking)
     sendN8NWebhook('order', {
